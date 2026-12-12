@@ -1,0 +1,277 @@
+$ lake env lean Statements.lean
+def Near.OmegaEq : Nat → Nat → Prop :=
+fun n k => Near.OmegaLE n k ∧ ∀ (j : Nat), Near.OmegaLE n j → k ≤ j
+def Near.RenChen : Nat → Prop :=
+fun k => ∃ N, ∀ (n d : Nat), Near.Witness n d → Near.OmegaEq n k → n ≤ N
+def Near.Region : Nat → Nat → Nat → Prop :=
+fun n d B =>
+  B < n / d ∧
+    (∀ (p : Nat), Near.Prime p → p ∣ n → p ≠ 2 → B < p) ∧
+      ∃ a m,
+        n = 2 ^ a * m ∧
+          ¬2 ∣ m ∧ B < 2 ^ a ∧ (2 ^ a < n / d ∨ n / d ≤ 2 ^ a ∧ (∃ j, n / d = 2 ^ j) ∧ n.Coprime (2 * (n / d) + 1))
+def Near.Prime : Nat → Prop :=
+fun p => 2 ≤ p ∧ ∀ (x y : Nat), p ∣ x * y → p ∣ x ∨ p ∣ y
+def Near.geom : Nat → Nat → Nat :=
+fun p e => e.fold (fun i x s => s + p ^ (i + 1)) 1
+def Near.IsSigma : Nat → Nat → Prop :=
+fun n s => ∃ ds, ds.Nodup ∧ (∀ (d : Nat), d ∈ ds ↔ d ∣ n) ∧ ds.sum = s
+def Near.OmegaLE : Nat → Nat → Prop :=
+fun n k => ∃ ps, ps.length ≤ k ∧ ∀ (p : Nat), Near.Prime p → p ∣ n → p ∈ ps
+def Near.val : List (Nat × Nat) → Nat :=
+fun l => (List.map (fun z => z.fst ^ z.snd) l).prod
+def Near.sig : List (Nat × Nat) → Nat :=
+fun l => (List.map (fun z => Near.geom z.fst z.snd) l).prod
+def Near.Good : List (Nat × Nat) → Prop :=
+fun l => (List.map Prod.fst l).Nodup ∧ ∀ (z : Nat × Nat), z ∈ l → Near.Prime z.fst ∧ 0 < z.snd
+def Near.size : Nat → Nat → Nat :=
+fun k x => x ^ k * (2 * x + 1)
+def Near.prec : Nat → Nat → Nat :=
+fun k x => (k + 1) * Near.size k x + k + 2
+def Near.step : Nat → Nat → Nat :=
+fun k x => 2 * Near.prec k x + x + 32
+def Near.iter : Nat → Nat → Nat → Nat :=
+fun k x j => j.fold (fun x x_1 y => Near.step k y) x
+def Near.cap : Nat → Nat → Nat :=
+fun k B => Near.iter k (B + 2) (2 * k + 1) ^ k
+def Near.Split : Nat → Nat → Nat → Prop :=
+fun k x a => a ≤ x ∨ Near.step k x < a
+def Near.Small : Nat → Near.Factors → Prop :=
+fun x l => ∀ (z : Nat × Nat), z ∈ l → z.fst ^ z.snd ≤ x
+def Near.Tall : Nat → Nat → Near.Factors → Prop :=
+fun k x l => ∀ (z : Nat × Nat), z ∈ l → z.fst ≤ x ∧ Near.step k x < z.fst ^ z.snd
+def Near.Far : Nat → Nat → Near.Factors → Prop :=
+fun k x l => ∀ (z : Nat × Nat), z ∈ l → Near.step k x < z.fst
+@[reducible] def Near.Factors : Type :=
+List (Nat × Nat)
+def Near.top : Near.Factors → Nat :=
+fun l => (List.map Prod.fst l).prod
+def Near.bot : Near.Factors → Nat :=
+fun l => (List.map (fun z => z.fst - 1) l).prod
+def Near.Valid : Near.Factors → Prop :=
+fun l => ∀ (z : Nat × Nat), z ∈ l → Near.Prime z.fst ∧ 0 < z.snd
+def Near.Witness : Nat → Nat → Prop :=
+fun n d => 0 < d ∧ d < n ∧ d ∣ n ∧ Near.IsSigma n (2 * n + d)
+def Near.Close : Nat → Nat → Nat → Nat → Prop :=
+fun M j u v => 0 < v ∧ v ≤ u ∧ M * u ≤ (M + j) * v
+def Near.LeastPrime : Nat → Nat → Prop :=
+fun m p => Near.Prime p ∧ p ∣ m ∧ ∀ (q : Nat), Near.Prime q → q ∣ m → p ≤ q
+Near.twoPart_bound (k B : Nat) {n d a m : Nat} (hw : Near.Witness n d) (hk : Near.OmegaLE n k) (he : n = 2 ^ a * m)
+  (ho : ¬2 ∣ m) (hb : 2 ^ a ≤ B) : n ≤ Near.cap k B
+'Near.twoPart_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.bounded_exponent (k A : Nat) {n d : Nat} (hw : Near.Witness n d) (hk : Near.OmegaLE n k) (hb : ¬2 ^ (A + 1) ∣ n) :
+  n ≤ Near.cap k (2 ^ A)
+'Near.bounded_exponent' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.odd_bound (k : Nat) {n d : Nat} (hw : Near.Witness n d) (hk : Near.OmegaLE n k) (ho : ¬2 ∣ n) : n ≤ Near.cap k 1
+'Near.odd_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.quotient_bound (k B : Nat) {n d : Nat} (hw : Near.Witness n d) (hk : Near.OmegaLE n k) (hb : n / d ≤ B) :
+  n ≤ Near.cap k B
+'Near.quotient_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.odd_prime_bound (k B : Nat) {n d p : Nat} (hw : Near.Witness n d) (hk : Near.OmegaLE n k) (hp : Near.Prime p)
+  (hne : p ≠ 2) (hpn : p ∣ n) (hb : p ≤ B) : n ≤ Near.cap k B
+'Near.odd_prime_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.remaining {k B n d : Nat} (hk : 3 ≤ k) (hb : 2 ≤ B) (hw : Near.Witness n d) (ho : Near.OmegaEq n k)
+  (hn : Near.cap k B < n) : Near.Region n d B
+'Near.remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.reduction (k B : Nat) (hk : 3 ≤ k) (hb : 2 ≤ B) :
+  Near.RenChen k ↔ ∃ N, ∀ (n d : Nat), Near.Witness n d → Near.OmegaEq n k → Near.Region n d B → n ≤ N
+'Near.reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.IsSigma.unique {n s t : Nat} (hs : Near.IsSigma n s) (ht : Near.IsSigma n t) : s = t
+'Near.IsSigma.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.prime_factor {n : Nat} (hn : 2 ≤ n) : ∃ p, Near.Prime p ∧ p ∣ n
+'Near.prime_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.extract_power {p n : Nat} (hp : Near.Prime p) (hn : 0 < n) : ∃ e m, n = p ^ e * m ∧ 0 < m ∧ ¬p ∣ m
+'Near.extract_power' depends on axioms: [propext, Quot.sound]
+Near.head_dvd {p e : Nat} (he : 0 < e) : p ∣ p ^ e
+'Near.head_dvd' depends on axioms: [propext]
+Near.mem_divides {l : List (Nat × Nat)} {p : Nat} (hl : Near.Good l) (hm : p ∈ List.map Prod.fst l) :
+  Near.Prime p ∧ p ∣ Near.val l
+'Near.mem_divides' depends on axioms: [propext]
+Near.prime_of_power {p q e : Nat} (hp : Near.Prime p) (hd : p ∣ q ^ e) : p ∣ q
+'Near.prime_of_power' depends on axioms: [propext, Quot.sound]
+Near.divides_mem {l : List (Nat × Nat)} {p : Nat} (hl : Near.Good l) (hp : Near.Prime p) (hd : p ∣ Near.val l) :
+  p ∈ List.map Prod.fst l
+'Near.divides_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.omega_good {l : List (Nat × Nat)} (h : Near.Good l) : Near.OmegaLE (Near.val l) l.length
+'Near.omega_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.sigma_mul_power {p m s : Nat} (e : Nat) (hp : Near.Prime p) (hnd : ¬p ∣ m) (hs : Near.IsSigma m s) :
+  Near.IsSigma (p ^ e * m) (Near.geom p e * s)
+'Near.sigma_mul_power' depends on axioms: [propext, Quot.sound]
+Near.sigma_good {l : List (Nat × Nat)} (h : Near.Good l) : Near.IsSigma (Near.val l) (Near.sig l)
+'Near.sigma_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.sigma_exists {n : Nat} (hn : 0 < n) : ∃ s, Near.IsSigma n s
+'Near.sigma_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.factor {n s k : Nat} (hn : 0 < n) (hs : Near.IsSigma n s) (hk : Near.OmegaLE n k) :
+  ∃ l, Near.Good l ∧ l.length ≤ k ∧ Near.val l = n ∧ Near.sig l = s
+'Near.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.geomZero (p : Nat) : Near.geom p 0 = 1
+'Near.geomZero' depends on axioms: [propext, Quot.sound]
+Near.geomSucc (p e : Nat) : Near.geom p (e + 1) = Near.geom p e + p ^ (e + 1)
+'Near.geomSucc' depends on axioms: [propext, Quot.sound]
+Near.geom_id (p e : Nat) (hp : 2 ≤ p) : Near.geom p e * (p - 1) + 1 = p ^ e * p
+'Near.geom_id' depends on axioms: [propext, Quot.sound]
+Near.geom_ge (p e : Nat) : p ^ e ≤ Near.geom p e
+'Near.geom_ge' depends on axioms: [propext, Quot.sound]
+Near.geom_pos (p e : Nat) : 0 < Near.geom p e
+'Near.geom_pos' depends on axioms: [propext, Quot.sound]
+Near.geom_gt (p e : Nat) (he : 0 < e) : p ^ e < Near.geom p e
+'Near.geom_gt' depends on axioms: [propext, Quot.sound]
+Near.Prime.eq_of_dvd {p q : Nat} (hp : Near.Prime p) (hq : Near.Prime q) (h : p ∣ q) : p = q
+'Near.Prime.eq_of_dvd' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.val_pos' {l : Near.Factors} (hl : Near.Valid l) : 0 < Near.val l
+'Near.val_pos'' depends on axioms: [propext, Quot.sound]
+Near.bot_pos {l : Near.Factors} (hl : Near.Valid l) : 0 < Near.bot l
+'Near.bot_pos' depends on axioms: [propext, Quot.sound]
+Near.val_le_sig (l : Near.Factors) : Near.val l ≤ Near.sig l
+'Near.val_le_sig' depends on axioms: [propext, Quot.sound]
+Near.eq_empty {l : Near.Factors} (hl : Near.Valid l) (eq : Near.sig l ≤ Near.val l) : l = []
+'Near.eq_empty' depends on axioms: [propext, Quot.sound]
+Near.prod_perm {l t : List Nat} (h : l.Perm t) : l.prod = t.prod
+'Near.prod_perm' depends on axioms: [propext]
+Near.perm_info {l t : Near.Factors} (h : List.Perm l t) (g : Near.Good l) :
+  Near.Good t ∧ Near.val l = Near.val t ∧ Near.sig l = Near.sig t
+'Near.perm_info' depends on axioms: [propext, Quot.sound]
+Near.iterSucc (k x j : Nat) : Near.iter k x (j + 1) = Near.iter k (Near.step k x) j
+'Near.iterSucc' depends on axioms: [propext, Quot.sound]
+Near.iter_ge (k x j : Nat) : x ≤ Near.iter k x j
+'Near.iter_ge' depends on axioms: [propext, Quot.sound]
+Near.hole (k x j : Nat) (l : List Nat) (hl : l.length ≤ j) :
+  ∃ y, x ≤ y ∧ y ≤ Near.iter k x j ∧ ∀ (a : Nat), a ∈ l → Near.Split k y a
+'Near.hole' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.group_factors {k x : Nat} (l : Near.Factors)
+  (h : ∀ (z : Nat × Nat), z ∈ l → Near.Split k x z.fst ∧ Near.Split k x (z.fst ^ z.snd)) :
+  ∃ f t r, List.Perm l (f ++ (t ++ r)) ∧ Near.Small x f ∧ Near.Tall k x t ∧ Near.Far k x r
+'Near.group_factors' depends on axioms: [propext, Quot.sound]
+Near.bound_product {x : Nat} {l : Near.Factors} (hs : Near.Small x l) : Near.val l ≤ x ^ List.length l
+'Near.bound_product' depends on axioms: [propext, Quot.sound]
+Near.bound_bot {k x : Nat} {l : Near.Factors} (hs : Near.Tall k x l) : Near.bot l ≤ x ^ List.length l
+'Near.bound_bot' depends on axioms: [propext, Quot.sound]
+Near.fermat_even {p h : Nat} (hp : Near.Prime p) (ph : p = 2 ^ h + 1) (hh : 2 ≤ h) : 2 ∣ h
+'Near.fermat_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.exp_four {p h a : Nat} (hp : Near.Prime p) (ph : p = 2 ^ h + 1) (hh : 2 ≤ h) (ha : p ∣ 2 ^ a - 1) : 4 ∣ a
+'Near.exp_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.collision {p h a b : Nat} (hp : Near.Prime p) (ph : p = 2 ^ h + 1) (hh : 2 ≤ h) (ha : h ≤ a) (_hb : 0 < b)
+  (hn : p = 5 → ¬31 ∣ Near.geom p b) (eq : 2 ^ (a + 1) - 1 = Near.geom p b) : False
+'Near.collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.extreme {f t r : Near.Factors} {D a : Nat} (hD : 2 ≤ D) (_ha : 0 < a) (hg : Near.Good ((2, a) :: (f ++ (t ++ r))))
+  (hd : D ∣ 2 ^ a * (Near.val f * (Near.val t * Near.val r))) (hr : ∀ (z : Nat × Nat), z ∈ r → D < z.fst)
+  (he : 2 * Near.sig f * Near.top t * D = Near.val f * Near.bot t * (2 * D + 1)) :
+  f = [] ∧ ∃ p b h, t = [(p, b)] ∧ p = 2 * D + 1 ∧ p = 2 ^ h + 1 ∧ 2 ≤ h
+'Near.extreme' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.fermat_obstruction {p h a b u s : Nat} (hp : Near.Prime p) (ph : p = 2 ^ h + 1) (hh : 2 ≤ h) (ha : h ≤ a)
+  (hb : 0 < b) (hu : 0 < u) (hs : Near.IsSigma u s)
+  (eq : (2 ^ (a + 1) - 1) * Near.geom p b * s * (p - 1) = 2 ^ (a + 1) * p ^ (b + 1) * u) :
+  p = 5 ∧ a = 4 ∧ b = 2 ∧ 31 ^ 2 ∣ u
+'Near.fermat_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.fermat_impossible {p h a b u s : Nat} (hp : Near.Prime p) (ph : p = 2 ^ h + 1) (hh : 2 ≤ h) (ha : h ≤ a)
+  (hb : 0 < b) (hu : 0 < u) (hs : Near.IsSigma u s) (rough : ∀ (t : Nat), 2 ≤ t → t ≤ 31 + p → ¬t ∣ u)
+  (eq : (2 ^ (a + 1) - 1) * Near.geom p b * s * (p - 1) = 2 ^ (a + 1) * p ^ (b + 1) * u) : False
+'Near.fermat_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.fermat_ratio_iff {p h n s : Nat} (hp : Near.Prime p) (ph : p = 2 ^ h + 1) (hh : 2 ≤ h) (hn : 0 < n)
+  (hs : Near.IsSigma n s) :
+  p ∣ n ∧ (p - 1) * s = 2 * p * n ↔ p = 5 ∧ ∃ u t, n = 400 * u ∧ Near.IsSigma u t ∧ 961 * t = 1000 * u
+'Near.fermat_ratio_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.fermat_near_iff {p h n s d : Nat} (hp : Near.Prime p) (ph : p = 2 ^ h + 1) (hh : 2 ≤ h) (hn : 0 < n)
+  (hs : Near.IsSigma n s) :
+  p ∣ n ∧ 0 < d ∧ d < n ∧ d ∣ n ∧ s = 2 * n + d ∧ (p - 1) * d = 2 * n ↔
+    p = 5 ∧ ∃ u t, n = 400 * u ∧ d = 200 * u ∧ Near.IsSigma u t ∧ 961 * t = 1000 * u
+'Near.fermat_near_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.residual_constraints {u t : Nat} (hu : 0 < u) (ht : Near.IsSigma u t) (he : 961 * t = 1000 * u) :
+  (∀ (d : Nat), 2 ≤ d → d ≤ 24 → ¬d ∣ u) ∧
+    ∃ e v, u = 31 ^ e * v ∧ ¬31 ∣ v ∧ 6 ≤ e ∧ ¬2 ∣ e + 1 ∧ ¬3 ∣ e + 1 ∧ ¬5 ∣ e + 1 ∧ ¬11 ∣ e + 1
+'Near.residual_constraints' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.odd_case {f t r : Near.Factors} {D : Nat} (hD : 2 ≤ D) (hg : Near.Good (f ++ (t ++ r)))
+  (ht : ¬2 ∈ List.map Prod.fst t) (hr : ¬2 ∈ List.map Prod.fst r)
+  (eq : Near.sig f * (Near.sig t * Near.sig r) * D = Near.val f * (Near.val t * Near.val r) * (2 * D + 1))
+  (limitEq :
+    Near.sig f * Near.top t * D = Near.val f * Near.bot t * (2 * D + 1) ∨
+      Near.sig f * Near.top t = Near.val f * Near.bot t * 2) :
+  t = [] ∧ r = []
+'Near.odd_case' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.primeTwo : Near.Prime 2
+'Near.primeTwo' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.odd_divisor_bound {n d a m p : Nat} (hw : Near.Witness n d) (he : n = 2 ^ a * m) (ho : ¬2 ∣ m) (hp : 1 < p)
+  (hpm : p ∣ m) : (2 * 2 ^ a - 1) * (n / d) ≤ (n / d + 2 ^ a) * p
+'Near.odd_divisor_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.short_prime {n d a m p : Nat} (hw : Near.Witness n d) (he : n = 2 ^ a * m) (ho : ¬2 ∣ m) (hD : n / d ≤ 2 ^ a)
+  (hp : Near.Prime p) (hne : p ≠ 2) (hpn : p ∣ n) : n / d ≤ p
+'Near.short_prime' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.two_divisors {m p t : Nat} (hm : 0 < m) (hp : 1 < p) (hpm : p ∣ m) (ht : Near.IsSigma m t)
+  (eq : (p + 1) * m = p * t) : m = p
+'Near.two_divisors' depends on axioms: [propext, Quot.sound]
+Near.short_classification {n d a m : Nat} (hw : Near.Witness n d) (he : n = 2 ^ a * m) (ho : ¬2 ∣ m)
+  (hD : n / d ≤ 2 ^ a) : (∃ j, n / d = 2 ^ j) ∨ Near.Prime m ∧ n / d = m ∧ m + 1 = 2 ^ a ∧ d = 2 ^ a
+'Near.short_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.overlap_prime {n d a m : Nat} (hw : Near.Witness n d) (he : n = 2 ^ a * m) (ho : ¬2 ∣ m) (hD : n / d ≤ 2 ^ a)
+  (hc : ¬n.Coprime (2 * (n / d) + 1)) : Near.Prime (2 * (n / d) + 1) ∧ 2 * (n / d) + 1 ∣ n
+'Near.overlap_prime' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.overlap_iff {n d a m : Nat} (hw : Near.Witness n d) (he : n = 2 ^ a * m) (ho : ¬2 ∣ m) (hD : n / d ≤ 2 ^ a) :
+  ¬n.Coprime (2 * (n / d) + 1) ↔ n / d = 2 ∧ ∃ u t, n = 400 * u ∧ d = 200 * u ∧ Near.IsSigma u t ∧ 961 * t = 1000 * u
+'Near.overlap_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.bot_le_top (l : Near.Factors) : Near.bot l ≤ Near.top l
+'Near.bot_le_top' does not depend on any axioms
+Near.vanish {f t : Near.Factors} (hf : Near.Valid f) (ht : Near.Valid t)
+  (he : Near.sig f * Near.top t = Near.val f * Near.bot t) : f = [] ∧ t = []
+'Near.vanish' depends on axioms: [propext, Quot.sound]
+Near.exclude_fixed {k x D a : Nat} {f t r : Near.Factors} (hD : 2 ≤ D) (lo : D ≤ x)
+  (hg : Near.Good ((2, a) :: (f ++ (t ++ r)))) (hta : Near.Tall k x ((2, a) :: t)) (hr : Near.Far k x r)
+  (hd : D ∣ 2 ^ a * (Near.val f * (Near.val t * Near.val r)))
+  (eq :
+    Near.geom 2 a * (Near.sig f * (Near.sig t * Near.sig r)) * D =
+      2 ^ a * (Near.val f * (Near.val t * Near.val r)) * (2 * D + 1))
+  (he : 2 * Near.sig f * Near.top t * D = Near.val f * Near.bot t * (2 * D + 1)) : False
+'Near.exclude_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.analyze {k x D : Nat} {f t r : Near.Factors} (hx : 2 ≤ x) (hd : 2 ≤ D) (hg : Near.Good (f ++ (t ++ r)))
+  (hl : List.length f + (List.length t + List.length r) ≤ k) (hs : Near.Small x f) (ht : Near.Tall k x t)
+  (hr : Near.Far k x r) (hD : Near.Split k x D) (hdv : D ∣ Near.val (f ++ (t ++ r)))
+  (heq : Near.sig (f ++ (t ++ r)) * D = Near.val (f ++ (t ++ r)) * (2 * D + 1)) :
+  t = [] ∧ r = [] ∨ Near.step k x < D ∧ f = [] ∧ ∃ a, t = [(2, a)] ∧ Near.step k x < 2 ^ a
+'Near.analyze' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.witness_ratio {n d : Nat} (h : Near.Witness n d) :
+  2 ≤ n / d ∧ n / d ∣ n ∧ (2 * n + d) * (n / d) = n * (2 * (n / d) + 1)
+'Near.witness_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.escape (k B : Nat) {n d : Nat} (h : Near.Witness n d) (hk : Near.OmegaLE n k) (hn : Near.cap k B < n) :
+  B < n / d ∧ (∃ a, B < 2 ^ a ∧ 2 ^ a ∣ n) ∧ ∀ (p : Nat), Near.Prime p → p ∣ n → p ≠ 2 → B < p
+'Near.escape' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.close_step {M j u v a b : Nat} (hm : 0 < M) (hj : j ≤ M) (h : Near.Close M j u v) (hb : 0 < b) (hba : b ≤ a)
+  (he : 2 * M * a ≤ (2 * M + 1) * b) : Near.Close M (j + 1) (a * u) (b * v)
+'Near.close_step' depends on axioms: [propext, Quot.sound]
+Near.close_tall {k x : Nat} {l : Near.Factors} (hv : Near.Valid l) (ht : Near.Tall k x l) (hl : List.length l ≤ k) :
+  Near.Close (Near.prec k x) (List.length l) (Near.val l * Near.top l) (Near.sig l * Near.bot l)
+'Near.close_tall' depends on axioms: [propext, Quot.sound]
+Near.close_far {k x : Nat} {l : Near.Factors} (hv : Near.Valid l) (hr : Near.Far k x l) (hl : List.length l ≤ k) :
+  Near.Close (Near.prec k x) (List.length l) (Near.sig l) (Near.val l)
+'Near.close_far' depends on axioms: [propext, Quot.sound]
+Near.compare_ratio {M a b u v x y j i : Nat} (hu : Near.Close M j u v) (hx : Near.Close M i x y)
+  (h : a * v * x = b * u * y) : M * a ≤ (M + j) * b
+'Near.compare_ratio' depends on axioms: [propext]
+Near.rounding {k z a b u v x y j i : Nat} (hu : Near.Close (Near.prec k z) j u v)
+  (hx : Near.Close (Near.prec k z) i x y) (hj : j ≤ k + 1) (hi : i ≤ k + 1) (hb : b ≤ Near.size k z)
+  (h : a * v * x = b * u * y) : a = b
+'Near.rounding' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.freeze {k x D : Nat} {f t r : Near.Factors} (hx : 2 ≤ x) (hd : 2 ≤ D) (hg : Near.Good (f ++ (t ++ r)))
+  (hl : List.length f + (List.length t + List.length r) ≤ k) (hs : Near.Small x f) (ht : Near.Tall k x t)
+  (hr : Near.Far k x r) (hD : Near.Split k x D)
+  (eq : Near.sig f * (Near.sig t * Near.sig r) * D = Near.val f * (Near.val t * Near.val r) * (2 * D + 1)) :
+  D ≤ x ∧ Near.sig f * Near.top t * D = Near.val f * Near.bot t * (2 * D + 1) ∨
+    Near.step k x < D ∧ Near.sig f * Near.top t = Near.val f * Near.bot t * 2
+'Near.freeze' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.union_bound {l : Near.Factors} {p : Nat} (hv : Near.Valid l) (hne : l ≠ [])
+  (hl : ∀ (z : Nat × Nat), z ∈ l → p ≤ z.fst) : p * Near.sig l < p * Near.val l + List.length l * Near.sig l
+'Near.union_bound' depends on axioms: [propext, Quot.sound]
+Near.odd_part_nontrivial {n d a m : Nat} (hw : Near.Witness n d) (he : n = 2 ^ a * m) : 1 < m
+'Near.odd_part_nontrivial' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.least_exists {m : Nat} (hm : 1 < m) : ∃ p, Near.LeastPrime m p
+'Near.least_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.scale_bounds {n d a m p k : Nat} (hw : Near.Witness n d) (he : n = 2 ^ a * m) (ho : ¬2 ∣ m)
+  (hp : Near.LeastPrime m p) (hk : Near.OmegaLE m k) :
+  (2 * 2 ^ a - 1) * (n / d) ≤ (n / d + 2 ^ a) * p ∧ (n / d + 2 ^ a) * p < k * (2 ^ a * (2 * (n / d) + 1))
+'Near.scale_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.lower_equality {n d a m p : Nat} (hw : Near.Witness n d) (he : n = 2 ^ a * m) (ho : ¬2 ∣ m)
+  (hp : Near.LeastPrime m p) : (2 * 2 ^ a - 1) * (n / d) = (n / d + 2 ^ a) * p ↔ m = p
+'Near.lower_equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+Near.scale_interval {n d a m p k : Nat} (hw : Near.Witness n d) (he : n = 2 ^ a * m) (ho : ¬2 ∣ m)
+  (hp : Near.LeastPrime m p) (hk : Near.OmegaLE m k) :
+  min (n / d) (2 ^ a) ≤ p ∧ p < k * min (2 * (n / d) + 1) (2 * 2 ^ a)
+'Near.scale_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit 0

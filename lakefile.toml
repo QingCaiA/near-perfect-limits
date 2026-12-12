@@ -1,0 +1,6 @@
+name = "nearPerfectLimits"
+version = "1.0.0"
+defaultTargets = ["Near"]
+
+[[lean_lib]]
+name = "Near"
